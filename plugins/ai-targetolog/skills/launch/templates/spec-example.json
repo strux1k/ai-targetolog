@@ -1,0 +1,48 @@
+{
+  "_comment": "Пример спецификации для meta.py build. Поля с _ игнорируются. Суммы в валюте кабинета (евро, не центы). Пути к файлам относительно этого файла.",
+  "account": "1234567890",
+  "page_id": "109900000000000",
+  "instagram_user_id": "17840000000000000",
+
+  "campaign": {
+    "name": "ADS · LF · Оффер · ES · 01.03",
+    "objective": "OUTCOME_LEADS",
+    "special_ad_categories": [],
+    "daily_budget": 20
+  },
+
+  "adset_defaults": {
+    "optimization_goal": "LEAD_GENERATION",
+    "start": "tomorrow",
+    "targeting": {
+      "geo_locations": {"countries": ["ES"], "location_types": ["home", "recent"]},
+      "age_min": 25,
+      "age_max": 65,
+      "locales": [17, 52],
+      "targeting_automation": {"advantage_audience": 1}
+    },
+    "dsa_beneficiary": "Юрлицо клиента",
+    "dsa_payor": "Юрлицо клиента"
+  },
+
+  "adsets": [
+    {"name": "Broad · ES · 25-65 · ru/uk", "ads": ["offer", "case", "price"]},
+    {"name": "Int · Владельцы бизнеса · ES · 25-65 · ru/uk",
+     "targeting": {"flexible_spec": [{"interests": [{"id": "6003136069408", "name": "Малый и средний бизнес"}]}]},
+     "ads": ["offer", "case", "price"]}
+  ],
+
+  "creative_defaults": {
+    "message": "Основной текст объявления",
+    "headline": "Заголовок",
+    "cta": "LEARN_MORE",
+    "lead_form_id": "519700000000000"
+  },
+
+  "makets": [
+    {"key": "offer", "name": "LF · Оффер белый", "feed": "makets/offer-1080x1350.png", "story": "makets/offer-1080x1920.png"},
+    {"key": "case", "name": "LF · Кейс с цифрой", "feed": "makets/case-1080x1350.png", "story": "makets/case-1080x1920.png"},
+    {"key": "price", "name": "LF · Цена от", "feed": "hash:0123456789abcdef0123456789abcdef", "story": "hash:fedcba9876543210fedcba9876543210",
+     "headline": "Свой заголовок для этого макета"}
+  ]
+}

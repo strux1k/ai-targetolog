@@ -1,0 +1,822 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI-таргетолог</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0F0F12; --accent:#5CD6FF; --second:#2F62F0; --red:#FF4D2E; --warn:#FFB938;
+  --text:#FFFFFF; --sub:rgba(255,255,255,.74); --mute:rgba(255,255,255,.5);
+  --glass:rgba(255,255,255,.05); --line:rgba(255,255,255,.12);
+  --display:Manrope,system-ui,sans-serif; --body:Manrope,system-ui,sans-serif; --mono:'JetBrains Mono',monospace;
+  --orb:360px; --r1:290px; --r2:224px; --core:164px; --bar:6px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background-color:var(--bg);background-image:radial-gradient(900px 520px at 100% -10%,rgba(47,98,240,.38),transparent 62%),radial-gradient(700px 420px at -8% 112%,rgba(92,214,255,.10),transparent 60%),linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:auto,auto,56px 56px,56px 56px;background-attachment:fixed;color:var(--text);font:400 15px/22px var(--body);-webkit-font-smoothing:antialiased}
+button,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+a{color:var(--accent)}a:hover{color:#93E5FF}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+[hidden]{display:none!important}
+.mono{font-family:var(--mono);font-weight:500;letter-spacing:.14em;font-size:12px;line-height:16px}
+.shell{min-height:100vh;display:flex;flex-direction:column}
+
+/* Шапка */
+header{position:relative;z-index:4;display:flex;flex-wrap:wrap;align-items:center;gap:20px;padding:24px 40px 0}
+.logo{font:700 18px var(--display);letter-spacing:-.03em;white-space:nowrap}.logo i{font-style:normal;color:var(--accent)}
+.conn{margin-left:auto;display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 14px;border-radius:999px;background:var(--glass);border:1px solid var(--line);font:500 12px var(--mono);letter-spacing:.1em;color:var(--sub);white-space:nowrap}
+.conn i{width:7px;height:7px;border-radius:99px;background:var(--accent)}.conn.bad i{background:var(--red)}
+.hbtn{width:44px;height:44px;border-radius:50%;background:var(--glass);border:1px solid var(--line);display:grid;place-items:center}
+.hbtn:hover,.round:hover{background:rgba(255,255,255,.1)}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* Проекты */
+.switcher{position:relative;flex:none;max-width:calc(100vw - 40px)}
+.pick{display:inline-flex;align-items:center;gap:8px;height:40px;max-width:100%;padding:0 12px 0 16px;border-radius:999px;background:var(--accent);color:var(--bg);font-size:14px;font-weight:700;white-space:nowrap}
+.pick:hover{background:#93E5FF}
+.pick span{flex:none}
+.pick svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+.pick[aria-expanded=true] svg{transform:rotate(180deg)}
+.pick b,.item b{width:8px;height:8px;border-radius:50%;flex:none}
+.pick b{box-shadow:0 0 0 1.5px var(--bg)}
+b.bad{background:var(--red)}b.warn{background:var(--warn)}b.busy{background:#8D76FF;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.25}}
+.menu{position:absolute;z-index:4;top:48px;left:0;width:300px;max-width:calc(100vw - 40px);max-height:calc(100vh - 110px);overflow:auto;padding:8px;border-radius:18px;background:#17171C;border:1px solid var(--line);box-shadow:0 18px 50px rgba(0,0,0,.55)}
+.menu h4{margin:12px 10px 4px;font:500 11px var(--mono);letter-spacing:.12em;color:var(--mute)}
+.item{width:100%;display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 10px;border-radius:10px;text-align:left;font-size:14px;font-weight:500}
+.item:hover{background:var(--glass)}
+.item span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item small{font:500 11px var(--mono);color:var(--mute);white-space:nowrap}
+.item.on{background:rgba(92,214,255,.12);color:var(--accent);font-weight:700}
+
+/* Сцена */
+main{flex:1;display:grid;grid-template-columns:minmax(220px,340px) minmax(380px,460px) minmax(220px,340px);justify-content:center;align-items:center;gap:32px;padding:24px 40px 0}
+.side{display:flex;flex-direction:column;gap:16px}
+.card{width:100%;text-align:left;padding:22px;border-radius:20px;background:var(--glass);border:1px solid var(--line);display:flex;flex-direction:column;gap:6px;transition:background .15s}
+.card:hover{background:rgba(255,255,255,.09)}
+.card .k{color:var(--accent)}.card .k.red{color:var(--red)}
+.card .big{font:800 40px/44px var(--display);letter-spacing:-.04em;color:var(--accent);overflow-wrap:anywhere}
+.card .mid{font:800 28px/34px var(--display);letter-spacing:-.04em;overflow-wrap:anywhere}
+.card .sm{font:700 20px/26px var(--display);letter-spacing:-.02em;overflow-wrap:anywhere}
+.card .d{font-size:14px;line-height:20px;color:var(--sub)}
+.card.offer{background:linear-gradient(160deg,rgba(47,98,240,.42),rgba(47,98,240,.10));border-color:rgba(47,98,240,.7)}
+.card.offer:hover{background:linear-gradient(160deg,rgba(47,98,240,.55),rgba(47,98,240,.18))}
+.corecol{display:flex;flex-direction:column;align-items:center;gap:24px;text-align:center;min-width:0}
+#status{font:500 13px/18px var(--mono);letter-spacing:.16em;color:var(--accent);text-transform:uppercase;min-height:18px}
+.orb{width:var(--orb);height:var(--orb);border-radius:50%;background:radial-gradient(circle,rgba(47,98,240,.55) 0%,rgba(47,98,240,.12) 55%,transparent 72%);display:grid;place-items:center;flex:none}
+.r1{width:var(--r1);height:var(--r1);border-radius:50%;border:1px solid var(--line);display:grid;place-items:center}
+.r2{width:var(--r2);height:var(--r2);border-radius:50%;border:1px solid rgba(92,214,255,.35);display:grid;place-items:center}
+.core{width:var(--core);height:var(--core);border-radius:50%;background:var(--accent);border:1px solid transparent;display:flex;align-items:center;justify-content:center;gap:5px;transition:background .2s}
+.core>*{display:none}
+.bars{align-items:center;justify-content:center;gap:5px;height:100%}
+.bars span{width:var(--bar);height:10px;border-radius:6px;background:var(--bg);flex:none}
+.dots{gap:9px}.dots span{width:13px;height:13px;border-radius:99px;background:var(--accent);animation:dot 1.1s infinite}
+.dots span:nth-child(2){animation-delay:.18s}.dots span:nth-child(3){animation-delay:.36s}
+@keyframes dot{0%,100%{opacity:.3}40%{opacity:1}}
+.core svg{width:48px;height:48px;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.orb[data-mode=idle]{background:none}
+.orb[data-mode=idle] .r2{border-color:rgba(255,255,255,.08)}
+.orb[data-mode=idle] .core{background:rgba(255,255,255,.06);border-color:var(--line)}
+.orb[data-mode=idle] .imic{display:block;stroke:#fff;stroke-width:1.8}
+.orb[data-mode=listening] .bars,.orb[data-mode=speaking] .bars{display:flex}
+.orb[data-mode=thinking] .core,.orb[data-mode=speaking] .core{background:var(--second)}
+.orb[data-mode=thinking] .r2,.orb[data-mode=speaking] .r2{border-color:rgba(47,98,240,.7)}
+.orb[data-mode=thinking] .dots{display:flex}
+.orb[data-mode=speaking] .bars span{background:var(--accent)}
+.orb[data-mode=confirm]{background:none}
+.orb[data-mode=confirm] .r2{border:1px dashed rgba(92,214,255,.5)}
+.orb[data-mode=confirm] .core{background:var(--bg);border:2px solid var(--accent)}
+.orb[data-mode=confirm] .icheck{display:block;stroke:var(--accent);stroke-width:2.2}
+.phrasebox{min-height:80px;display:flex;flex-direction:column;align-items:center;gap:10px;max-width:100%}
+#phrase{margin:0;font:700 32px/40px var(--display);letter-spacing:-.035em;overflow-wrap:anywhere}
+#phrase.m{font-size:24px;line-height:31px}#phrase.s{font-size:18px;line-height:25px}
+#phrase button{font:inherit;letter-spacing:inherit;text-align:center}
+#phrase mark{display:inline-block;background:var(--accent);color:var(--bg);padding:0 .14em .06em;border-radius:.2em;transform:rotate(-1.5deg)}
+#more{font-size:14px;font-weight:600;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+#notice{font-size:14px;line-height:20px;font-weight:600;color:var(--red);max-width:460px}
+
+/* Низ */
+footer{display:flex;flex-direction:column;align-items:center;gap:20px;padding:28px 40px 36px}
+.confirm{width:100%;max-width:760px;padding:14px 14px 14px 22px;border-radius:22px;background:var(--glass);border:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+.confirm>div{flex:1;min-width:240px;display:flex;flex-direction:column;gap:2px}
+.confirm .mono{font-size:11px;color:var(--mute)}
+.confirm strong{font-size:16px;line-height:22px;font-weight:700}
+.yes,.no{white-space:nowrap;flex:none}
+.yes{height:48px;padding:0 24px;border-radius:10px;background:var(--accent);color:var(--bg);font:700 14px var(--display)}.yes:hover{background:#93E5FF}
+.no{height:48px;padding:0 20px;border-radius:10px;border:1px solid var(--line);font-size:14px;font-weight:600}.no:hover{background:var(--glass)}
+.composer{width:100%;max-width:760px;display:flex;gap:10px;align-items:flex-end}
+textarea{flex:1;min-width:0;height:48px;max-height:140px;resize:none;background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:12px 16px;font-size:15px;line-height:22px}
+textarea::placeholder{color:var(--mute)}
+.controls{display:flex;align-items:center;gap:28px}
+.round{width:52px;height:52px;border-radius:50%;background:var(--glass);border:1px solid var(--line);display:grid;place-items:center;position:relative}
+.round.dotted::after{content:"";position:absolute;right:3px;top:3px;width:10px;height:10px;border-radius:99px;background:var(--accent);border:2px solid var(--bg)}
+.mic{width:76px;height:76px;border-radius:50%;background:var(--accent);color:var(--bg);display:grid;place-items:center;box-shadow:0 0 0 8px rgba(92,214,255,.14);transition:box-shadow .15s}
+.mic:hover{box-shadow:0 0 0 12px rgba(92,214,255,.2)}
+.mic svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mic .stop{display:none;width:24px;height:24px;fill:currentColor;stroke:none}
+.mic.on .stop{display:block}.mic.on .go{display:none}
+.m-only{display:none}
+
+/* Панель */
+#drawer{position:fixed;inset:0 0 0 auto;z-index:5;width:min(680px,100vw);background:#121217;border-left:1px solid var(--line);display:flex;flex-direction:column;transform:translateX(102%);visibility:hidden;transition:transform .22s ease,visibility .22s}
+#drawer.open{transform:none;visibility:visible}
+.dhead{display:flex;align-items:center;gap:6px;padding:14px 16px 0 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.dtab{padding:10px 12px;font-weight:600;font-size:14px;color:var(--mute);border-bottom:2px solid transparent;margin-bottom:-1px}
+.dtab.on{color:var(--text);border-color:var(--accent)}
+.dhead .hbtn{margin:0 0 8px auto;width:40px;height:40px}
+.dbody{flex:1;overflow:auto;padding:20px;min-height:0}
+.dfoot{padding:12px 20px 18px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{font-size:13px;font-weight:600;padding:6px 12px;border:1px solid var(--line);border-radius:999px}.chips button:hover{background:var(--glass)}
+.msg{margin-bottom:14px;font-size:14px;line-height:21px}
+.msg.user{margin-left:auto;width:fit-content;max-width:88%;background:var(--second);padding:9px 13px;border-radius:14px 14px 4px 14px}
+.msg.user small{display:block;font:500 10px var(--mono);letter-spacing:.08em;opacity:.75}
+.msg.err{color:var(--red);font-weight:600}
+.steps{font:500 12px/18px var(--mono);color:var(--mute);margin-bottom:6px}
+.empty{color:var(--mute);padding:24px;text-align:center;border:1px dashed var(--line);border-radius:14px}
+.alerts{display:grid;gap:8px;margin-bottom:16px}
+.alert{padding:10px 14px;border-radius:12px;font-weight:600;font-size:14px;border:1px solid var(--line);background:var(--glass)}
+.alert.bad{border-color:rgba(255,77,46,.55);background:rgba(255,77,46,.1)}.alert.warn{border-color:rgba(255,185,56,.45);background:rgba(255,185,56,.08)}
+.acct{border:1px solid var(--line);border-radius:18px;background:var(--glass);padding:16px;margin-bottom:14px}
+.acct h3{margin:0;font:700 15px var(--display);letter-spacing:-.01em}
+.acct .id{font:500 11px/16px var(--mono);color:var(--mute);margin:4px 0 12px;overflow-wrap:anywhere}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.tile{padding:11px 13px;border-radius:12px;background:rgba(0,0,0,.25);border:1px solid var(--line)}
+.tile .mono{font-size:10px;letter-spacing:.08em;color:var(--mute)}
+.tile b{display:block;font:700 19px/24px var(--display);letter-spacing:-.03em;margin-top:5px;white-space:nowrap}
+.tile.over b{color:var(--red)}.tile.good b{color:var(--accent)}
+.tile small{display:block;font:500 11px var(--mono);color:var(--mute);margin-top:3px}
+.tw{overflow-x:auto;margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{font:500 10px var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--mute);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:7px 8px;border-bottom:1px solid rgba(255,255,255,.055);vertical-align:top}
+td.n,th.n{text-align:right;font-family:var(--mono);white-space:nowrap}
+.camp{min-width:180px;overflow-wrap:anywhere}.camp i{display:inline-block;width:7px;height:7px;border-radius:9px;background:var(--mute);margin-right:6px}.camp i.on{background:var(--accent)}
+tr.go{cursor:pointer}tr.go:hover td{background:var(--glass)}
+.flag{display:inline-block;margin:0 10px 3px 0;font-weight:600;color:var(--warn)}.flag.bad{color:var(--red)}
+details>summary{cursor:pointer;color:var(--mute);font:500 12px var(--mono);margin-top:12px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;color:var(--mute);font-size:13px}
+.btn{height:36px;padding:0 14px;border:1px solid var(--line);border-radius:10px;font-size:13px;font-weight:600;background:var(--glass);white-space:nowrap}.btn:hover{background:rgba(255,255,255,.1)}
+.btn.danger{color:var(--red);border-color:rgba(255,77,46,.5)}
+.set{display:grid;gap:16px;max-width:460px}
+.set label{display:grid;gap:5px}.set .mono{color:var(--mute);font-size:11px}
+select{background:#1a1a20;border:1px solid var(--line);border-radius:10px;height:40px;padding:0 10px;width:100%}
+.check{display:flex!important;grid-template-columns:none;align-items:center;gap:10px;font-weight:600}.check input{width:18px;height:18px;accent-color:var(--accent);margin:0}
+.facts{font:500 12px/20px var(--mono);color:var(--sub)}.facts b{color:var(--accent);font-weight:500}.facts em{font-style:normal;color:var(--red)}
+.md{overflow-wrap:anywhere}.md>:first-child{margin-top:0}.md>:last-child{margin-bottom:0}
+.md p{margin:0 0 9px}.md ul,.md ol{margin:0 0 9px;padding-left:19px}.md li{margin-bottom:3px}
+.md h1,.md h2,.md h3,.md h4{font-family:var(--display);font-weight:700;letter-spacing:-.01em;line-height:1.25;margin:18px 0 8px}
+.md h1{font-size:18px}.md h2{font-size:15px;padding-top:14px;border-top:1px solid var(--line)}.md h3,.md h4{font-size:13px;color:var(--accent)}
+.md code{font:500 .88em var(--mono);background:rgba(255,255,255,.08);padding:1px 4px;border-radius:4px}
+.md pre{background:rgba(0,0,0,.35);padding:9px;border-radius:8px;overflow:auto;font:500 12px var(--mono)}.md pre code{background:none;padding:0}
+.md strong{font-weight:700;color:#fff}.md table{display:block;overflow-x:auto;margin:0 0 10px}
+
+@media (max-width:1180px){
+  main{grid-template-columns:repeat(2,minmax(0,1fr));max-width:820px;width:100%;margin:0 auto}
+  .corecol{grid-column:1/-1;order:-1}
+}
+@media (max-width:640px){
+  :root{--orb:280px;--r1:218px;--r2:168px;--core:124px;--bar:5px}
+  header{padding:16px 20px 0;gap:12px}header .m-only{margin-left:auto}
+  .logo{font-size:15px}.conn,.tag,.d-only{display:none}
+  .m-only{display:grid}
+  .switcher{order:3;width:100%}
+  main{display:flex;flex-direction:column;padding:18px 16px 0;gap:18px}
+  .side{width:100%}.side .card:not(.offer){display:none}
+  .sidel{display:none}
+  .corecol{order:0;gap:22px}.side.sider{order:1}
+  #phrase{font-size:24px;line-height:31px}#phrase.m{font-size:20px;line-height:27px}
+  #status{font-size:12px}
+  .card.offer{padding:16px 18px;gap:4px}.card .sm{font:700 15px/21px var(--body);letter-spacing:0}
+  footer{padding:22px 16px 28px}
+  .controls{width:100%;justify-content:space-between;padding:0 16px;gap:0}
+  .confirm{padding:14px 16px}.confirm .yes,.confirm .no{flex:1}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <span class="logo">AI<i>-таргетолог</i></span>
+    <div class="switcher" id="switcher">
+      <button class="pick" id="pick" aria-haspopup="true" aria-expanded="false" aria-controls="menu"><b id="pickDot" hidden></b><span id="pickName">Все проекты</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      <nav class="menu" id="menu" aria-label="Проекты" hidden></nav>
+    </div>
+    <span class="conn" id="conn"><i></i><span id="connText">ПРОВЕРЯЮ</span></span>
+    <button class="hbtn d-only" data-open="numbers" aria-label="Цифры и паспорт" title="Цифры и паспорт"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg></button>
+    <button class="hbtn d-only" data-open="settings" aria-label="Настройки" title="Настройки"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
+    <button class="hbtn m-only" data-open="chat" aria-label="История разговора"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button>
+  </header>
+
+  <main>
+    <div class="side sidel">
+      <button class="card" data-open="numbers" id="cCost"></button>
+      <button class="card" data-open="numbers" id="cSpend"></button>
+    </div>
+    <div class="corecol">
+      <span id="status" role="status"></span>
+      <div class="orb" id="orb" data-mode="idle" aria-hidden="true"><div class="r1"><div class="r2"><div class="core">
+        <div class="bars" id="bars"></div>
+        <div class="dots"><span></span><span></span><span></span></div>
+        <svg class="imic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+        <svg class="icheck" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+      </div></div></div></div>
+      <div class="phrasebox">
+        <p id="phrase"></p>
+        <div id="notice" hidden></div>
+        <button id="more" data-open="chat" hidden>Подробности на экране</button>
+      </div>
+    </div>
+    <div class="side sider">
+      <button class="card" data-open="numbers" id="cFatigue"></button>
+      <button class="card offer" id="cOffer"></button>
+    </div>
+  </main>
+
+  <footer>
+    <div class="confirm" id="confirm" hidden>
+      <div><span class="mono">ТОЛЬКО КНОПКОЙ · ГОЛОСОМ НЕЛЬЗЯ</span><strong id="confirmText"></strong></div>
+      <button class="yes" id="yes">Да, применить</button>
+      <button class="no" id="no">Нет</button>
+    </div>
+    <div class="composer" id="composer" hidden>
+      <textarea id="input" placeholder="Написать таргетологу…" aria-label="Сообщение таргетологу"></textarea>
+      <button class="yes" id="send">Отправить</button>
+    </div>
+    <div class="controls">
+      <button class="round" id="kbd" aria-label="Ввести текстом" title="Ввести текстом"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></button>
+      <button class="mic" id="mic" aria-label="Начать говорить" title="Кнопка или пробел">
+        <svg class="go" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+        <svg class="stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="3"/></svg>
+      </button>
+      <button class="round d-only" id="hist" data-open="chat" aria-label="История разговора" title="История разговора"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button>
+      <button class="round m-only" id="halt" aria-label="Остановить агента и голос"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+  </footer>
+</div>
+
+<aside id="drawer" aria-label="Подробности">
+  <div class="dhead">
+    <button class="dtab" data-tab="chat">Разговор</button>
+    <button class="dtab" data-tab="numbers">Цифры</button>
+    <button class="dtab" data-tab="passport">Паспорт</button>
+    <button class="dtab" data-tab="settings">Настройки</button>
+    <button class="hbtn" id="closeD" aria-label="Закрыть панель"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="dbody" id="dbody"></div>
+  <div class="dbody" id="dset" hidden>
+    <div class="set">
+      <label><span class="mono">ГОЛОС</span><select id="voice"></select></label>
+      <label><span class="mono">КАЧЕСТВО ГОЛОСА</span><select id="ttsModel">
+        <option value="eleven_turbo_v2_5">Turbo: самый быстрый</option>
+        <option value="eleven_multilingual_v2">Multilingual v2: качественнее</option>
+        <option value="eleven_v3">v3: как в роликах, с задержкой</option>
+      </select></label>
+      <label><span class="mono">МОДЕЛЬ CLAUDE</span><select id="model"></select></label>
+      <label class="check"><input type="checkbox" id="togConvo">Разговор: микрофон включается сам после ответа</label>
+      <label class="check"><input type="checkbox" id="togSound" checked>Озвучивать ответы</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" id="testVoice">Проба голоса</button>
+        <button class="btn" id="btnReset">Новый разговор</button>
+        <button class="btn danger" id="btnStop">Остановить агента</button>
+      </div>
+      <div class="facts" id="facts"></div>
+    </div>
+  </div>
+  <div class="dfoot" id="dfoot" hidden>
+    <div class="chips" id="chips"></div>
+    <div class="composer" style="max-width:none"><textarea id="input2" placeholder="Написать таргетологу…" aria-label="Сообщение таргетологу"></textarea><button class="yes" id="send2">Отправить</button></div>
+  </div>
+</aside>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const H = { 'Content-Type': 'application/json', 'x-dashboard': '1' };
+const post = (p, b) => fetch(p, { method: 'POST', headers: H, body: JSON.stringify(b || {}) }).then((r) => r.json());
+const store = { get(k, d) { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const SYM = { USD: '$', EUR: '€', GBP: '£', PLN: 'zł' };
+const fmt = (v, d = 0) => (v == null ? '—' : Number(v).toLocaleString('ru-RU', { minimumFractionDigits: d, maximumFractionDigits: d }));
+const money = (v, cur, d = 0) => (v == null ? '—' : `${fmt(v, d)} ${SYM[cur] || cur || ''}`.trim());
+const plural = (n, a, b, c) => { const x = Math.abs(n) % 100; const y = x % 10; return x > 10 && x < 20 ? c : y === 1 ? a : y > 1 && y < 5 ? b : c; };
+
+const S = { projects: [], metrics: { ts: 0, projects: {} }, current: store.get('project', 'all'), tab: 'chat', open: false, chats: {}, busy: {}, voices: [], status: null, loading: false, rate: null, notice: '', line: '', interim: '' };
+
+// ---------- markdown ----------
+function inline(s) {
+  return esc(s)
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[\s(])_([^_\n]+)_(?=[\s).,]|$)/g, '$1<em>$2</em>')
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noreferrer">$1</a>')
+    .replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, '$1<a href="$2" target="_blank" rel="noreferrer">$2</a>');
+}
+function md(src) {
+  const lines = String(src || '').split('\n'); let out = ''; let list = null; let i = 0;
+  const close = () => { if (list) { out += `</${list}>`; list = null; } };
+  while (i < lines.length) {
+    const l = lines[i];
+    if (l.startsWith('```')) { close(); let code = ''; i++; while (i < lines.length && !lines[i].startsWith('```')) code += `${lines[i++]}\n`; i++; out += `<pre><code>${esc(code)}</code></pre>`; continue; }
+    if (/^\|.*\|\s*$/.test(l) && /^\|[\s:|-]+\|\s*$/.test(lines[i + 1] || '')) {
+      close(); const cells = (x) => x.trim().replace(/^\||\|$/g, '').split('|').map((c) => inline(c.trim()));
+      out += `<table><thead><tr>${cells(l).map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>`; i += 2;
+      while (i < lines.length && /^\|.*\|\s*$/.test(lines[i])) out += `<tr>${cells(lines[i++]).map((c) => `<td>${c}</td>`).join('')}</tr>`;
+      out += '</tbody></table>'; continue;
+    }
+    const h = l.match(/^(#{1,4})\s+(.*)/);
+    if (h) { close(); out += `<h${h[1].length}>${inline(h[2])}</h${h[1].length}>`; i++; continue; }
+    const li = l.match(/^\s*[-*]\s+(.*)/); const ol = l.match(/^\s*\d+[.)]\s+(.*)/);
+    if (li || ol) { const t = li ? 'ul' : 'ol'; if (list !== t) { close(); out += `<${t}>`; list = t; } out += `<li>${inline((li || ol)[1])}</li>`; i++; continue; }
+    if (!l.trim()) { close(); i++; continue; }
+    close(); out += `<p>${inline(l)}</p>`; i++;
+  }
+  close(); return out;
+}
+
+// ---------- проекты ----------
+const proj = () => S.projects.find((p) => p.slug === S.current);
+const short = (p) => p.name.split(' — ')[0];
+const where = () => { const p = proj(); if (!p) return 'по всем проектам'; return p.status === 'own' ? 'у себя' : `в ${short(p)}`; };
+const pm = (slug) => S.metrics.projects?.[slug] || { accounts: [], alerts: [] };
+const level = (slug) => { const a = pm(slug).alerts; return a.some((x) => x.level === 'bad') ? 'bad' : a.some((x) => x.level === 'warn') ? 'warn' : ''; };
+const age = () => { if (!S.metrics.ts) return 'цифр ещё нет'; const m = Math.round((Date.now() - S.metrics.ts) / 60000); return m < 1 ? 'обновлено только что' : m < 60 ? `обновлено ${m} мин назад` : `обновлено ${Math.round(m / 60)} ч назад`; };
+
+async function loadProjects() {
+  const d = await fetch('/api/projects').then((r) => r.json());
+  S.projects = d.projects; S.metrics = d.metrics || S.metrics; S.loading = d.loading;
+  for (const p of d.projects) if (p.busy) S.busy[p.slug] = true;
+  if (S.current !== 'all' && !proj()) S.current = 'all';
+  renderPills(); renderCards(); renderScene(); if (S.open) renderDrawer();
+}
+function renderPills() {
+  const p = proj(); const cur = S.current;
+  $('pickName').textContent = p ? short(p) : `Все проекты · ${S.projects.length}`;
+  const dot = S.busy[cur] ? 'busy' : cur === 'all' ? '' : level(cur);
+  $('pickDot').hidden = !dot; $('pickDot').className = dot;
+  const item = (slug, label, paused) => {
+    const d = S.busy[slug] ? 'busy' : slug === 'all' ? '' : level(slug);
+    return `<button class="item ${cur === slug ? 'on' : ''}" data-slug="${esc(slug)}" ${cur === slug ? 'aria-current="true"' : ''}><span>${esc(label)}</span>${paused ? '<small>ПАУЗА</small>' : ''}${d ? `<b class="${d}"></b>` : ''}</button>`;
+  };
+  const group = (title, key) => {
+    const list = S.projects.filter((x) => x.status === key);
+    return list.length ? `<h4>${title}</h4>${list.map((x) => item(x.slug, short(x), key === 'paused')).join('')}` : '';
+  };
+  $('menu').innerHTML = item('all', `Все проекты · ${S.projects.length}`) + group('АКТИВНЫЕ', 'active') + group('СВОЯ РЕКЛАМА', 'own') + group('НА ПАУЗЕ', 'paused');
+}
+function setMenu(open) {
+  $('menu').hidden = !open; $('pick').setAttribute('aria-expanded', open);
+  if (open) $('menu').querySelector('.on')?.focus();
+}
+$('pick').onclick = () => setMenu($('menu').hidden);
+$('menu').addEventListener('click', (e) => { const b = e.target.closest('[data-slug]'); if (!b) return; openProject(b.dataset.slug); setMenu(false); $('pick').focus(); });
+document.addEventListener('click', (e) => { if (!$('menu').hidden && !e.target.closest('#switcher')) setMenu(false); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('menu').hidden) { setMenu(false); $('pick').focus(); } });
+function openProject(slug) {
+  if (slug !== S.current) { stopSpeech(); S.line = ''; S.notice = ''; }
+  S.current = slug; store.set('project', slug);
+  renderPills(); renderCards(); loadChat(slug); if (S.open) renderDrawer();
+}
+
+// ---------- карточки вокруг голоса ----------
+function card(id, k, kClass, valClass, val, d) {
+  $(id).innerHTML = `<span class="mono k ${kClass}">${esc(k)}</span><span class="${valClass}">${esc(val)}</span><span class="d">${esc(d)}</span>`;
+}
+function renderCards() {
+  const c = chat(S.current);
+  const stale = S.loading && !S.metrics.ts ? 'Загружаю цифры из Meta' : age();
+  if (S.current === 'all') {
+    const all = S.projects.map((p) => ({ p, m: pm(p.slug) }));
+    const flagged = all.filter((x) => x.m.alerts.some((a) => a.level !== 'info'));
+    card('cCost', 'ВНИМАНИЕ', flagged.length ? 'red' : '', 'big', String(flagged.length), `${plural(flagged.length, 'проект', 'проекта', 'проектов')} с предупреждениями`);
+    const by = {}; for (const x of all) for (const a of x.m.accounts) if (a.d7?.spend) by[a.currency] = (by[a.currency] || 0) + a.d7.spend;
+    const spend = Object.entries(by).map(([cur, v]) => money(v, cur)).join(' · ');
+    card('cSpend', 'РАСХОД · 7 ДНЕЙ', '', 'sm', spend || '—', `Валюты не складываются, ${stale}`);
+    const fat = all.reduce((s, x) => s + x.m.accounts.reduce((t, a) => t + (a.fatigued || 0), 0), 0);
+    const known = all.some((x) => x.m.accounts.some((a) => a.fatigued != null));
+    card('cFatigue', 'ЧАСТОТА ≥ 3', fat ? 'red' : '', 'mid', known ? `${fat} ${plural(fat, 'креатив', 'креатива', 'креативов')}` : '—', known ? 'За 30 дней, ещё крутятся. Кандидаты на замену' : 'Нужно обновить цифры');
+  } else {
+    const p = proj(); if (!p) return;
+    const accts = pm(p.slug).accounts;
+    const cap = p.result === 'purchase' ? 'ПОКУПКИ' : 'ЛИДЫ';
+    const ok = accts.filter((a) => a.d7);
+    const main = ok.find((a) => a.d7.spend > 0) || ok[0];
+    if (!main) {
+      const none = accts.some((a) => a.error) ? 'нет доступа' : '—';
+      card('cCost', p.result === 'purchase' ? 'ЦЕНА ПОКУПКИ · 7 ДНЕЙ' : 'CPL · 7 ДНЕЙ', '', 'big', none, accts.some((a) => a.error) ? 'Кабинет не читается' : stale);
+      card('cSpend', `РАСХОД · ${cap}`, '', 'mid', none, stale);
+      card('cFatigue', 'ЧАСТОТА ≥ 3', '', 'mid', '—', 'Нет данных');
+    } else {
+      const over = main.kpi && main.d7.cost > main.kpi;
+      const rest = ok.filter((a) => a !== main && a.d7.spend > 0);
+      const costNote = !main.d7.results ? 'За 7 дней результатов нет' : over ? `Выше потолка ${money(main.kpi, main.currency, 2)}` : main.kpi ? `В пределах потолка ${money(main.kpi, main.currency, 2)}` : 'KPI не задан';
+      const others = rest.map((a) => `${a.name}: ${money(a.d7.cost, a.currency, 2)}`).join(', ');
+      card('cCost', p.result === 'purchase' ? 'ЦЕНА ПОКУПКИ · 7 ДНЕЙ' : 'CPL · 7 ДНЕЙ', over ? 'red' : '', 'big', money(main.d7.cost, main.currency, 2), others ? `${costNote}. ${others}` : costNote);
+      const line = ok.filter((a) => a.d7.spend > 0 || a === main).map((a) => `${money(a.d7.spend, a.currency)} · ${fmt(a.d7.results)}`).join('\n');
+      card('cSpend', `РАСХОД · ${cap}`, '', 'mid', line, `Meta Ads, ${stale}`);
+      $('cSpend').querySelector('.mid').style.whiteSpace = 'pre-line';
+      const known = accts.some((a) => a.fatigued != null);
+      const fat = accts.reduce((s, a) => s + (a.fatigued || 0), 0);
+      card('cFatigue', 'ЧАСТОТА ≥ 3', fat ? 'red' : '', 'mid', known ? `${fat} ${plural(fat, 'креатив', 'креатива', 'креативов')}` : '—', known ? 'За 30 дней, ещё крутятся. Кандидаты на замену' : 'Нужно обновить цифры');
+    }
+  }
+  const offer = c.proposal;
+  $('cOffer').innerHTML = `<span class="mono k">ПРЕДЛОЖЕНИЕ</span><span class="sm">${esc(offer || 'Спросить, что делать первым')}</span><span class="d">${offer ? 'Подробности в разговоре' : 'Таргетолог разберёт цифры и предложит шаг'}</span>`;
+}
+$('cOffer').onclick = () => { if (chat(S.current).proposal) openDrawer('chat'); else sendText('Что сделать первым? Разбери цифры за 7 дней и предложи один шаг.', 'text'); };
+
+// ---------- статус и настройки ----------
+async function loadStatus() {
+  const s = await fetch('/api/status').then((r) => r.json()).catch(() => null); if (!s) return;
+  S.status = s;
+  const c = s.claude; const sub = c.loggedIn && c.method === 'claude.ai'; const e = s.eleven;
+  $('conn').classList.toggle('bad', !sub || !s.meta.token);
+  $('connText').textContent = !sub ? 'CLAUDE НЕ НА ПОДПИСКЕ' : s.meta.token ? 'META ПОДКЛЮЧЕНА' : 'НЕТ ТОКЕНА META';
+  $('facts').innerHTML = `<div>${sub ? `<b>Подписка ${esc(c.plan || '')}</b>, API-ключ не используется` : '<em>Claude не на подписке</em>'}</div>
+    <div>${esc(c.version || '')}</div>
+    <div>ElevenLabs: ${e.limit ? `${fmt(e.used)} из ${fmt(e.limit)} символов` : 'нет доступа'}</div>
+    <div>Распознавание: ${e.scribe ? 'Scribe' : SR ? 'браузер' : 'недоступно'}</div>
+    <div id="rate"></div>`;
+  const cur = $('model').value || store.get('model', s.defaultModel);
+  $('model').innerHTML = Object.entries(s.models).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
+  $('model').value = cur; if (!$('model').value) $('model').value = s.defaultModel;
+  STT.scribe = !!e.scribe;
+  renderRate();
+}
+function renderRate() { const el = $('rate'); if (!el || !S.rate) return; const st = S.rate.status; if (st && st !== 'allowed') { const t = S.rate.resetsAt ? new Date(S.rate.resetsAt * 1000).toLocaleString('ru-RU', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : ''; el.innerHTML = `<em>Лимит подписки: ${esc(st)}${t ? `, сброс ${esc(t)}` : ''}</em>`; } }
+async function loadVoices() {
+  const d = await fetch('/api/voices').then((r) => r.json()).catch(() => ({ voices: [] }));
+  S.voices = d.voices || [];
+  $('voice').innerHTML = S.voices.map((v) => `<option value="${esc(v.key)}">${esc(v.name)}</option>`).join('');
+  $('voice').value = store.get('voice', d.default);
+  if (!$('voice').value && S.voices[0]) $('voice').value = S.voices[0].key;
+}
+$('voice').onchange = () => store.set('voice', $('voice').value);
+$('model').onchange = () => store.set('model', $('model').value);
+$('ttsModel').value = store.get('ttsModel', 'eleven_turbo_v2_5');
+$('ttsModel').onchange = () => store.set('ttsModel', $('ttsModel').value);
+$('togConvo').checked = store.get('convo', '0') === '1';
+$('togSound').checked = store.get('sound', '1') !== '0';
+$('togConvo').onchange = () => { store.set('convo', $('togConvo').checked ? '1' : '0'); };
+$('togSound').onchange = () => { store.set('sound', $('togSound').checked ? '1' : '0'); if (!$('togSound').checked) stopSpeech(); };
+$('testVoice').onclick = () => { unlockAudio(); stopSpeech(); enqueueSpeech('Привет. Смотрю кабинеты, расскажу, что горит.'); };
+$('btnStop').onclick = haltAll;
+$('halt').onclick = haltAll;
+function haltAll() { stopSpeech(); STT.stop(); post('/api/stop', { slug: S.current }); }
+$('btnReset').onclick = async () => {
+  if (chat(S.current).live && !confirm('Агент ещё работает. Остановить и начать заново?')) return;
+  stopSpeech(); await post('/api/reset', { slug: S.current });
+  S.chats[S.current] = { rows: [], live: null, loaded: true, confirm: false, proposal: '' };
+  S.line = ''; S.notice = ''; renderCards(); renderScene(); if (S.open) renderDrawer();
+};
+
+// ---------- панель ----------
+function openDrawer(tab) {
+  S.tab = tab; S.open = true; S.lastFocus = document.activeElement;
+  $('drawer').classList.add('open'); renderDrawer(); $('closeD').focus();
+  if (tab === 'chat') { S.unread = false; renderScene(); }
+}
+function closeDrawer() { S.open = false; $('drawer').classList.remove('open'); S.lastFocus?.focus?.(); }
+$('closeD').onclick = closeDrawer;
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-open]'); if (b) openDrawer(b.dataset.open); const t = e.target.closest('.dtab'); if (t) { S.tab = t.dataset.tab; renderDrawer(); if (S.tab === 'chat') { S.unread = false; renderScene(); } } });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.open) closeDrawer(); });
+function renderDrawer() {
+  document.querySelectorAll('.dtab').forEach((t) => { t.classList.toggle('on', t.dataset.tab === S.tab); t.setAttribute('aria-selected', t.dataset.tab === S.tab); });
+  const passportTab = document.querySelector('.dtab[data-tab=passport]'); passportTab.hidden = S.current === 'all';
+  if (S.tab === 'passport' && S.current === 'all') S.tab = 'numbers';
+  $('dset').hidden = S.tab !== 'settings'; $('dbody').hidden = S.tab === 'settings'; $('dfoot').hidden = S.tab !== 'chat';
+  if (S.tab === 'chat') { renderChips(); renderChat(true); }
+  if (S.tab === 'numbers') renderNumbers();
+  if (S.tab === 'passport') {
+    const slug = S.current; $('dbody').innerHTML = '<div class="empty">Загружаю паспорт…</div>';
+    fetch(`/api/passport/${encodeURIComponent(slug)}`).then((r) => r.json()).then((d) => { if (S.tab === 'passport' && S.current === slug) $('dbody').innerHTML = `<div class="md">${md(d.body)}</div>`; });
+  }
+}
+function renderChips() {
+  const q = proj() ? [['Проверка', 'Проверь результаты за 7 дней против KPI'], ['Аудит', 'Проведи аудит кабинета по регламенту'], ['Что выключить', 'Что выключить и куда перераспределить бюджет? Дай план'], ['Отчёт', 'Подготовь отчёт клиенту за неделю']]
+    : [['Что горит', 'Пройдись по всем кабинетам и скажи, что сейчас горит'], ['Куда смотреть', 'На какой проект мне посмотреть в первую очередь и почему?']];
+  $('chips').innerHTML = q.map(([t, v]) => `<button data-q="${esc(v)}">${esc(t)}</button>`).join('');
+}
+$('chips').addEventListener('click', (e) => { const b = e.target.closest('[data-q]'); if (b) sendText(b.dataset.q, 'text'); });
+function renderNumbers() {
+  const head = `<div class="bar"><span>${esc(age())}</span><button class="btn" id="refresh">${S.loading ? 'Обновляю…' : 'Обновить цифры'}</button></div>`;
+  let h = '';
+  if (S.current === 'all') {
+    let rows = '';
+    for (const p of S.projects) {
+      const m = pm(p.slug); const acc = m.accounts.length ? m.accounts : p.accounts.map((a) => ({ id: a.id, role: a.role }));
+      acc.forEach((a, i) => { rows += `<tr class="go" data-slug="${esc(p.slug)}"><td>${i === 0 ? `<strong>${esc(short(p))}</strong><br>` : ''}<span style="color:var(--mute)">${esc(a.name || a.role || a.id)}</span></td><td class="n">${a.error ? '—' : money(a.d7?.spend, a.currency)}</td><td class="n">${a.error ? '—' : fmt(a.d7?.results)}</td><td class="n">${a.error ? '—' : money(a.d7?.cost, a.currency, 2)}</td><td class="n">${a.error ? '—' : money(a.d30?.cost, a.currency, 2)}</td></tr>`; });
+      const flags = m.alerts.filter((x) => x.level !== 'info');
+      if (flags.length) rows += `<tr class="go" data-slug="${esc(p.slug)}"><td colspan="5">${flags.map((x) => `<span class="flag ${x.level}">${esc(x.text)}</span>`).join('')}</td></tr>`;
+    }
+    h = `<div class="tw"><table><thead><tr><th>Проект</th><th class="n">Расход 7д</th><th class="n">Рез. 7д</th><th class="n">Цена 7д</th><th class="n">Цена 30д</th></tr></thead><tbody>${rows}</tbody></table></div><p style="color:var(--mute);font-size:13px">Периоды без сегодняшнего дня, атрибуция как в Ads Manager. Результат это лиды или покупки: как задано в поле «result» паспорта.</p>`;
+  } else {
+    const p = proj(); const m = pm(p.slug);
+    h = (p.url ? `<p style="margin:0 0 12px"><a href="${esc(p.url)}" target="_blank" rel="noreferrer">Открыть проект</a></p>` : '')
+      + (m.alerts.length ? `<div class="alerts">${m.alerts.map((a) => `<div class="alert ${a.level}">${esc(a.text)}</div>`).join('')}</div>` : '')
+      + (m.accounts.length ? m.accounts.map((a) => accountCard(p, a)).join('') : `<div class="empty">${S.loading ? 'Загружаю цифры из Meta…' : 'Цифр пока нет. Нажми «Обновить цифры».'}</div>`);
+  }
+  $('dbody').innerHTML = head + h;
+  $('refresh').onclick = () => { S.loading = true; $('refresh').textContent = 'Обновляю…'; post('/api/refresh'); };
+  $('dbody').querySelectorAll('tr[data-slug]').forEach((t) => { t.onclick = () => openProject(t.dataset.slug); });
+}
+function accountCard(p, a) {
+  const unit = p.result === 'purchase' ? 'покупок' : 'лидов'; const cost = p.result === 'purchase' ? 'ЦЕНА ПОКУПКИ' : 'ЦЕНА ЛИДА';
+  const link = `https://adsmanager.facebook.com/adsmanager/manage/campaigns?act=${esc(a.id)}`;
+  const top = `<h3>${esc(a.name || a.role || a.id)}</h3><div class="id">${esc(a.id)}${a.currency ? ` · ${esc(a.currency)}` : ''}${a.business?.name ? ` · ${esc(a.business.name)}` : ''}${a.role ? ` · ${esc(a.role)}` : ''}${a.no_connector ? ' · без коннектора' : ''}${a.active_count != null ? ` · активных ${a.active_count}` : ''} · <a href="${link}" target="_blank" rel="noreferrer">Ads Manager</a></div>`;
+  if (a.error) return `<div class="acct">${top}<div class="alert bad">${esc(a.error)}</div></div>`;
+  const over = a.kpi && a.d7?.cost && a.d7.cost > a.kpi; const under = a.kpi && a.d7?.cost && a.d7.cost <= a.kpi;
+  const tiles = `<div class="tiles">
+    <div class="tile"><span class="mono">РАСХОД 7Д</span><b>${money(a.d7?.spend, a.currency)}</b><small>30д: ${money(a.d30?.spend, a.currency)}</small></div>
+    <div class="tile"><span class="mono">РЕЗУЛЬТАТ 7Д</span><b>${fmt(a.d7?.results)}</b><small>${unit}, 30д: ${fmt(a.d30?.results)}</small></div>
+    <div class="tile ${over ? 'over' : under ? 'good' : ''}"><span class="mono">${cost} 7Д</span><b>${money(a.d7?.cost, a.currency, 2)}</b><small>${a.kpi ? `потолок ${money(a.kpi, a.currency, 2)}` : 'KPI не задан'}</small></div>
+    <div class="tile"><span class="mono">${cost} 30Д</span><b>${money(a.d30?.cost, a.currency, 2)}</b><small>за 30 дней</small></div>
+  </div>`;
+  const excl = a.excluded ? `<p style="color:var(--mute);font-size:13px;margin:8px 0 0">По правилу из паспорта не считаем часть кампаний: исключено ${money(a.excluded, a.currency)} за 30 дней.</p>` : '';
+  const fatRows = (a.fatigued_ads || []).map((x) => `<tr><td class="camp">${esc(x.name)}</td><td class="n">${fmt(x.frequency, 2)}</td><td class="n">${money(x.spend, a.currency)}</td></tr>`).join('');
+  const fat = fatRows ? `<details><summary>Частота ≥ 3 за 30 дней: ${a.fatigued}. Ещё крутятся, кандидаты на замену</summary><div class="tw"><table><thead><tr><th>Объявление</th><th class="n">Частота</th><th class="n">Расход 7д</th></tr></thead><tbody>${fatRows}</tbody></table></div></details>` : '';
+  const rows = (a.campaigns || []).map((c) => `<tr><td class="camp"><i class="${c.active ? 'on' : ''}"></i>${esc(c.name)}</td><td class="n">${money(c.spend7, a.currency)}</td><td class="n">${fmt(c.results7)}</td><td class="n">${c.results7 ? money(c.spend7 / c.results7, a.currency, 2) : '—'}</td><td class="n">${money(c.spend30, a.currency)}</td><td class="n">${c.results30 ? money(c.spend30 / c.results30, a.currency, 2) : '—'}</td></tr>`).join('');
+  const table = rows ? `<details ${(a.active_count || 0) > 0 ? 'open' : ''}><summary>Кампании</summary><div class="tw"><table><thead><tr><th>Кампания</th><th class="n">Расход 7д</th><th class="n">Рез. 7д</th><th class="n">Цена 7д</th><th class="n">Расход 30д</th><th class="n">Цена 30д</th></tr></thead><tbody>${rows}</tbody></table></div></details>` : '<p style="color:var(--mute);font-size:13px;margin:10px 0 0">За 30 дней расхода нет.</p>';
+  return `<div class="acct">${top}${tiles}${excl}${fat}${table}</div>`;
+}
+
+// ---------- разговор ----------
+const chat = (slug) => (S.chats[slug] ||= { rows: [], live: null, loaded: false, confirm: false, confirmText: '', proposal: '' });
+async function loadChat(slug) {
+  const c = chat(slug);
+  if (!c.loaded) {
+    const d = await fetch(`/api/chat/${encodeURIComponent(slug)}`).then((r) => r.json()).catch(() => ({ rows: [] }));
+    c.rows = d.rows; c.loaded = true;
+    const last = c.rows.at(-1); c.confirm = !!(last?.role === 'assistant' && last.confirm); c.confirmText = c.confirm ? (last.confirmText || '') : '';
+    c.proposal = [...c.rows].reverse().find((r) => r.proposal)?.proposal || '';
+  }
+  if (slug === S.current) { renderCards(); renderScene(); if (S.open && S.tab === 'chat') renderChat(true); }
+}
+function renderChat(force) {
+  if (!S.open || S.tab !== 'chat') return;
+  const box = $('dbody'); const c = chat(S.current);
+  const near = box.scrollHeight - box.scrollTop - box.clientHeight < 90;
+  let h = '';
+  if (!c.rows.length && !c.live) h = `<div class="empty">Разговор ${esc(where())} ещё не начат. Нажми микрофон или пробел.</div>`;
+  for (const r of c.rows) {
+    if (r.role === 'user') h += `<div class="msg user">${r.via === 'voice' ? '<small>ГОЛОСОМ</small>' : ''}${esc(r.text)}</div>`;
+    else if (r.role === 'error') h += `<div class="msg err">${esc(r.text)}</div>`;
+    else h += `<div class="msg md">${md(r.text)}</div>`;
+  }
+  if (c.live) h += `<div class="msg">${c.live.steps.length ? `<div class="steps">${c.live.steps.slice(-5).map((s) => `<div>${esc(s)}</div>`).join('')}</div>` : ''}<div class="md">${md(c.live.text)}</div></div>`;
+  box.innerHTML = h;
+  if (force || near) box.scrollTop = box.scrollHeight;
+}
+let chatRaf = 0;
+const chatLater = () => { if (!chatRaf) chatRaf = requestAnimationFrame(() => { chatRaf = 0; renderChat(); }); };
+function notify(slug, text) { chat(slug).rows.push({ role: 'error', text }); if (slug === S.current) { S.notice = text; renderScene(); renderChat(true); } }
+async function sendText(text, via) {
+  unlockAudio();
+  const t = (text || '').trim(); if (!t && via !== 'confirm') return;
+  const slug = S.current; S.notice = '';
+  const r = await post('/api/message', { slug, text: t, via, model: $('model').value }).catch((e) => ({ error: e.message }));
+  if (r.error) { notify(slug, r.error); return; }
+  if (r.held) return;
+  const c = chat(slug);
+  c.rows.push({ role: 'user', text: via === 'confirm' ? 'подтверждаю' : t, via });
+  c.confirm = false; c.lastAsk = via === 'confirm' ? 'Применяю' : t; S.line = '';
+  renderChat(true); renderScene();
+}
+function wireComposer(input, btn) {
+  const go = () => { sendText($(input).value, 'text'); $(input).value = ''; };
+  $(btn).onclick = go;
+  $(input).addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); go(); } });
+}
+wireComposer('input', 'send'); wireComposer('input2', 'send2');
+$('kbd').onclick = () => { $('composer').hidden = !$('composer').hidden; if (!$('composer').hidden) $('input').focus(); };
+$('yes').onclick = () => sendText('подтверждаю', 'confirm');
+$('no').onclick = () => { chat(S.current).confirm = false; sendText('Отмена, ничего не меняй.', 'text'); };
+
+// ---------- события сервера ----------
+function connect() {
+  const es = new EventSource('/api/events');
+  es.onmessage = (ev) => {
+    const o = JSON.parse(ev.data);
+    if (o.type === 'metrics') { S.loading = false; loadProjects(); return; }
+    if (o.type === 'metrics_loading') { S.loading = true; const r = $('refresh'); if (r) r.textContent = 'Обновляю…'; return; }
+    if (o.type === 'metrics_error') { S.loading = false; loadProjects(); return; }
+    if (o.type === 'rate_limit') { S.rate = o.info; renderRate(); return; }
+    const c = o.slug ? chat(o.slug) : null; const here = o.slug === S.current;
+    switch (o.type) {
+      case 'turn_start': c.live = { text: '', steps: [] }; S.busy[o.slug] = true; renderPills(); break;
+      case 'delta': (c.live ||= { text: '', steps: [] }).text += o.text; break;
+      case 'tool': (c.live ||= { text: '', steps: [] }); if (c.live.steps.at(-1) !== o.label) c.live.steps.push(o.label); break;
+      case 'speak': if (here) enqueueSpeech(o.text); break;
+      case 'voice_approval_held': c.confirm = true; if (!c.confirmText) c.confirmText = 'Сверь план в разговоре'; break;
+      case 'turn_end': {
+        const t = c.live?.text?.trim();
+        if (t) c.rows.push({ role: 'assistant', text: o.stopped ? `${t}\n\n_(остановлено)_` : t });
+        c.live = null; S.busy[o.slug] = false; renderPills();
+        if (o.confirm) { c.confirm = true; c.confirmText = o.confirmText || 'Сверь план в разговоре'; }
+        if (o.proposal) { c.proposal = o.proposal; if (here) renderCards(); }
+        if (here && t && !S.open) S.unread = true;
+        break;
+      }
+      case 'error': notify(o.slug, o.error); break;
+      default: return;
+    }
+    if (here) { chatLater(); renderScene(); }
+  };
+  es.onerror = () => { S.offline = true; renderScene(); };
+  es.onopen = () => { S.offline = false; renderScene(); };
+}
+
+// ---------- озвучка ----------
+const audio = new Audio(); audio.preload = 'auto';
+let ctx = null; let analyser = null; let freq = null;
+const speech = { queue: [], playing: false, gen: 0 };
+function unlockAudio() {
+  try {
+    if (!ctx) {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      analyser = ctx.createAnalyser(); analyser.fftSize = 256; freq = new Uint8Array(analyser.frequencyBinCount);
+      const src = ctx.createMediaElementSource(audio); src.connect(analyser); analyser.connect(ctx.destination);
+    }
+    if (ctx.state === 'suspended') ctx.resume();
+  } catch {}
+}
+function ttsFetch(text) {
+  const v = S.voices.find((x) => x.key === $('voice').value) || S.voices[0];
+  if (!v) return Promise.resolve(null);
+  return fetch('/api/tts', { method: 'POST', headers: H, body: JSON.stringify({ text, voice_id: v.id, model_id: $('ttsModel').value, speed: v.speed }) })
+    .then(async (r) => { if (!r.ok) throw new Error((await r.json()).error || 'Ошибка озвучки'); return r.blob(); });
+}
+function enqueueSpeech(text) {
+  S.line = text;
+  if (!$('togSound').checked) { renderScene(); return; }
+  speech.queue.push({ text, blob: ttsFetch(text) });
+  if (!speech.playing) playNext();
+}
+async function playNext() {
+  const gen = speech.gen; const item = speech.queue.shift();
+  if (!item) { speech.playing = false; renderScene(); maybeListenAgain(); return; }
+  speech.playing = true; S.line = item.text; renderScene();
+  try {
+    const blob = await item.blob; if (gen !== speech.gen) return;
+    if (!blob) return playNext();
+    const url = URL.createObjectURL(blob); audio.src = url;
+    audio.onended = () => { URL.revokeObjectURL(url); if (gen === speech.gen) playNext(); };
+    audio.onerror = () => { URL.revokeObjectURL(url); if (gen === speech.gen) playNext(); };
+    await audio.play();
+  } catch (e) {
+    if (gen !== speech.gen) return;
+    if (e.name === 'NotAllowedError') { speech.playing = false; speech.queue = []; S.notice = 'Кликни по странице, чтобы включить звук'; renderScene(); return; }
+    notify(S.current, `Голос: ${e.message}`); playNext();
+  }
+}
+function stopSpeech() { speech.gen++; speech.queue = []; speech.playing = false; audio.pause(); audio.removeAttribute('src'); renderScene(); }
+
+// ---------- распознавание ----------
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const STT = {
+  scribe: false, active: false, finalText: '', timer: null, rec: null, media: null, stream: null, retries: 0, analyser: null,
+  start() {
+    if (this.active) return;
+    unlockAudio(); stopSpeech(); S.notice = ''; S.interim = '';
+    if (this.scribe) return this.startScribe();
+    if (!SR) { notify(S.current, 'Этот браузер не умеет распознавать речь. Открой дашборд в Chrome или включи право speech_to_text у ключа ElevenLabs.'); return; }
+    this.startBrowser();
+  },
+  startBrowser() {
+    const r = new SR(); r.lang = 'ru-RU'; r.continuous = true; r.interimResults = true; this.rec = r; this.finalText = ''; this.active = true; renderScene();
+    r.onresult = (e) => {
+      let interim = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) { if (e.results[i].isFinal) this.finalText += `${e.results[i][0].transcript} `; else interim += e.results[i][0].transcript; }
+      S.interim = (this.finalText + interim).trim(); renderScene();
+      clearTimeout(this.timer); this.timer = setTimeout(() => r.stop(), 1300);
+    };
+    r.onerror = (e) => {
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { notify(S.current, 'Нет доступа к микрофону. Разреши его в настройках браузера для localhost.'); $('togConvo').checked = false; }
+      else if (e.error === 'network') notify(S.current, 'Браузер не смог распознать речь: нет связи с сервисом распознавания.');
+    };
+    r.onend = () => { clearTimeout(this.timer); this.active = false; this.rec = null; const t = this.finalText.trim(); S.interim = ''; renderScene(); if (t) { this.retries = 0; sendText(t, 'voice'); } else maybeListenAgain(true); };
+    try { r.start(); } catch { this.active = false; renderScene(); }
+  },
+  async startScribe() {
+    try { this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+    catch { notify(S.current, 'Нет доступа к микрофону. Разреши его в настройках браузера для localhost.'); return; }
+    const chunks = []; const rec = new MediaRecorder(this.stream, { mimeType: MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : '' });
+    this.media = rec; this.active = true; renderScene();
+    const a = ctx.createAnalyser(); a.fftSize = 512; ctx.createMediaStreamSource(this.stream).connect(a); this.analyser = a;
+    const data = new Uint8Array(a.fftSize); let heard = false; let quiet = performance.now(); const started = performance.now();
+    const tick = () => {
+      if (!this.active || rec.state !== 'recording') return;
+      a.getByteTimeDomainData(data); let peak = 0; for (const v of data) peak = Math.max(peak, Math.abs(v - 128));
+      if (peak > 14) { heard = true; quiet = performance.now(); }
+      const now = performance.now();
+      if ((heard && now - quiet > 1200) || (!heard && now - started > 8000) || now - started > 60000) { rec.stop(); return; }
+      requestAnimationFrame(tick);
+    };
+    rec.ondataavailable = (e) => chunks.push(e.data);
+    rec.onstop = async () => {
+      this.stream.getTracks().forEach((t) => t.stop()); this.active = false; this.media = null; this.analyser = null; renderScene();
+      if (!heard) return maybeListenAgain(true);
+      S.interim = 'Распознаю…'; renderScene();
+      const r = await fetch('/api/stt', { method: 'POST', headers: { 'x-dashboard': '1', 'Content-Type': rec.mimeType || 'audio/webm' }, body: new Blob(chunks, { type: rec.mimeType }) });
+      const d = await r.json().catch(() => ({})); S.interim = ''; renderScene();
+      if (r.status === 401) { this.scribe = false; return this.startBrowser(); }
+      if (d.text?.trim()) sendText(d.text, 'voice'); else if (d.error) notify(S.current, d.error);
+    };
+    rec.start(); tick();
+  },
+  stop() { clearTimeout(this.timer); if (this.rec) this.rec.stop(); if (this.media && this.media.state === 'recording') this.media.stop(); },
+};
+function toggleMic() {
+  if (STT.active) { STT.stop(); return; }
+  if (speech.playing) stopSpeech();
+  STT.start();
+}
+$('mic').onclick = toggleMic;
+document.addEventListener('keydown', (e) => {
+  if (e.code !== 'Space' || e.repeat || /^(TEXTAREA|INPUT|SELECT|BUTTON|A|SUMMARY)$/.test(e.target.tagName)) return;
+  e.preventDefault(); toggleMic();
+});
+function maybeListenAgain(empty) {
+  const c = chat(S.current);
+  if (!$('togConvo').checked || STT.active || speech.playing || speech.queue.length || c.live || c.confirm) return;
+  if (empty && ++STT.retries > 4) { $('togConvo').checked = false; store.set('convo', '0'); STT.retries = 0; return; }
+  setTimeout(() => { if (!STT.active && !speech.playing && !chat(S.current).live) STT.start(); }, 350);
+}
+
+// ---------- сцена ----------
+function mode() {
+  const c = chat(S.current);
+  if (STT.active) return 'listening';
+  if (speech.playing) return 'speaking';
+  if (c.live) return 'thinking';
+  if (c.confirm) return 'confirm';
+  return 'idle';
+}
+function statusText(m) {
+  const c = chat(S.current);
+  const name = proj() ? short(proj()) : 'Все проекты';
+  if (S.offline) return 'НЕТ СВЯЗИ С СЕРВЕРОМ';
+  const lead = { idle: 'НАЖМИ И ГОВОРИ', listening: 'СЛУШАЮ', thinking: c.live?.steps.at(-1) || 'ДУМАЮ', speaking: 'ОТВЕЧАЮ · МОЖНО ПЕРЕБИТЬ', confirm: 'ЖДУ ПОДТВЕРЖДЕНИЯ' }[m];
+  return `${lead} · ${name}`;
+}
+function setPhrase(text) {
+  const el = $('phrase'); el.className = text.length > 110 ? 's' : text.length > 56 ? 'm' : ''; el.textContent = text;
+}
+function renderScene() {
+  const m = mode(); const c = chat(S.current);
+  $('orb').dataset.mode = m;
+  $('status').textContent = statusText(m);
+  $('mic').classList.toggle('on', m === 'listening');
+  $('mic').setAttribute('aria-label', m === 'listening' ? 'Остановить запись' : m === 'speaking' ? 'Перебить и говорить' : 'Начать говорить');
+  if (m === 'listening' && S.interim) setPhrase(S.interim);
+  else if (m === 'thinking') setPhrase(c.lastAsk || S.line || 'Смотрю…');
+  else if ((m === 'speaking' || m === 'idle' || m === 'confirm') && S.line) setPhrase(S.line);
+  else {
+    const q = 'Где сливаем бюджет ' + where() + '?';
+    const el = $('phrase'); el.className = q.length > 56 ? 'm' : '';
+    el.innerHTML = `<button id="ask" title="Спросить">Где <mark>сливаем</mark> бюджет ${esc(where())}?</button>`;
+    $('ask').onclick = () => sendText(q, 'text');
+  }
+  const n = S.notice; $('notice').hidden = !n; $('notice').textContent = n;
+  const last = [...c.rows].reverse().find((r) => r.role === 'assistant');
+  $('more').hidden = !(m === 'idle' || m === 'confirm') || !S.line || !last || last.text.length <= S.line.length + 40;
+  $('hist').classList.toggle('dotted', !!S.unread);
+  $('confirm').hidden = !c.confirm;
+  $('confirmText').textContent = c.confirmText || 'Сверь план в разговоре';
+  if (m === 'idle') maybeListenAgain();
+}
+const barEls = [];
+for (let i = 0; i < 9; i++) { const s = document.createElement('span'); $('bars').append(s); barEls.push(s); }
+const STATIC = { listening: [18, 34, 58, 82, 64, 90, 52, 30, 16], speaking: [24, 46, 30, 70, 54, 76, 36, 50, 22] };
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let phase = 0;
+function draw() {
+  requestAnimationFrame(draw);
+  if (document.hidden) return;
+  const m = mode(); if (m !== 'listening' && m !== 'speaking') return;
+  const maxH = $('orb').offsetWidth * 0.25; phase += 0.06;
+  const live = m === 'speaking' ? analyser : STT.analyser;
+  let data = null;
+  if (live) { data = new Uint8Array(live.frequencyBinCount); live.getByteFrequencyData(data); }
+  barEls.forEach((el, i) => {
+    let v;
+    if (data && data.some((x) => x)) v = data[2 + i * 3] / 255;
+    else if (reduce) v = STATIC[m][i] / 90;
+    else v = 0.18 + 0.72 * Math.abs(Math.sin(i * 0.7 + phase * 2) * Math.sin(i * 0.23 - phase));
+    el.style.height = `${Math.max(10, v * maxH)}px`;
+  });
+}
+
+// ---------- старт ----------
+loadVoices(); loadStatus(); setInterval(loadStatus, 120000);
+loadProjects().then(() => { loadChat(S.current); renderScene(); });
+connect(); draw();
+setInterval(() => { if (S.projects.length) renderCards(); }, 60000);
+</script>
+</body>
+</html>

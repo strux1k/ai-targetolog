@@ -1,0 +1,60 @@
+{
+  "description": "AI-таргетолог: деньги и статусы в кабинетах Meta меняются только по плану, который человек подтвердил в чате; все изменения пишутся в журнал.",
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/guard.py\" approve",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "mcp__.*__ads_.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/guard.py\" guard || { echo \"Защита AI-таргетолога не запустилась: не работает python3. Действие заблокировано. Скажи человеку проверить python3 --version в Терминале.\" >&2; exit 2; }",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/guard.py\" bash || true",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Write|Edit|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/guard.py\" files || true",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "mcp__.*__ads_(create_.*|update_.*|activate_entity|.*delete.*|boost_ig_post|creative_upload_media|experiment_.*_(create|update)_test|pixel_.*_(create|update)|catalog_(create|update).*|catalog_product_create)",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/guard.py\" log",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

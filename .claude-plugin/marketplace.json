@@ -1,0 +1,13 @@
+{
+  "name": "ai-targetolog-local",
+  "owner": { "name": "Михаил Апухтин" },
+  "metadata": { "description": "AI-таргетолог для Claude Code" },
+  "plugins": [
+    {
+      "name": "ai-targetolog",
+      "source": "./plugins/ai-targetolog",
+      "description": "AI-таргетолог: работа в кабинетах Meta Ads по встроенным регламентам, деньги только после подтверждения",
+      "version": "1.0.0"
+    }
+  ]
+}
